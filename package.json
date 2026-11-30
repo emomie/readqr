@@ -1,0 +1,12 @@
+{
+  "name": "readqr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RGB 3色QRコードのリーダー＆ジェネレーター (ブラウザ)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.mjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}

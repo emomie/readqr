@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3色QR リーダー</title>
+  <meta name="description" content="赤・緑・青の3枚を重ねた、容量3倍のQRコードを読む・作る">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>3色QR</h1>
+    <p>赤・緑・青の3枚を重ねた、容量3倍のQRコード</p>
+    <nav role="tablist">
+      <button role="tab" id="tab-read" aria-selected="true" aria-controls="panel-read">読み取り</button>
+      <button role="tab" id="tab-make" aria-selected="false" aria-controls="panel-make">作成</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="panel-read" role="tabpanel" aria-labelledby="tab-read">
+      <div class="actions">
+        <button id="camera-btn" class="primary">カメラで読む</button>
+        <button id="file-btn">画像を選ぶ</button>
+        <input id="file-input" type="file" accept="image/*" hidden>
+      </div>
+
+      <div id="stage" class="stage empty">
+        <video id="video" playsinline muted hidden></video>
+        <canvas id="still" hidden></canvas>
+        <canvas id="overlay" hidden></canvas>
+        <p class="hint">画像をここにドロップ、または貼り付け（Ctrl/⌘+V）</p>
+      </div>
+
+      <div class="lights" aria-live="polite">
+        <span class="light" data-layer="0">R</span>
+        <span class="light" data-layer="1">G</span>
+        <span class="light" data-layer="2">B</span>
+        <span id="status">まだ何も読んでいません</span>
+      </div>
+
+      <div id="result" class="result" hidden>
+        <div class="result-head">
+          <strong id="result-kind"></strong>
+          <span id="result-meta"></span>
+        </div>
+        <pre id="result-text"></pre>
+        <div class="actions">
+          <button id="copy-btn">コピー</button>
+          <a id="open-link" class="button" target="_blank" rel="noopener noreferrer" hidden>リンクを開く</a>
+          <button id="again-btn" hidden>もう一度読む</button>
+        </div>
+      </div>
+
+      <details id="debug" hidden>
+        <summary>色分解した3レイヤーを見る</summary>
+        <div class="layers">
+          <figure><canvas id="layer-0"></canvas><figcaption>R レイヤー <span id="layer-info-0"></span></figcaption></figure>
+          <figure><canvas id="layer-1"></canvas><figcaption>G レイヤー <span id="layer-info-1"></span></figcaption></figure>
+          <figure><canvas id="layer-2"></canvas><figcaption>B レイヤー <span id="layer-info-2"></span></figcaption></figure>
+        </div>
+      </details>
+    </section>
+
+    <section id="panel-make" role="tabpanel" aria-labelledby="tab-make" hidden>
+      <label for="make-text">入れるテキスト / URL</label>
+      <textarea id="make-text" rows="4" placeholder="ここに入力すると3色QRになります"></textarea>
+      <div class="options">
+        <label>誤り訂正
+          <select id="make-ec">
+            <option value="L">L（7%）</option>
+            <option value="M" selected>M（15%）</option>
+            <option value="Q">Q（25%）</option>
+            <option value="H">H（30%）</option>
+          </select>
+        </label>
+        <label>1マスの大きさ
+          <select id="make-scale">
+            <option value="4">4px</option>
+            <option value="8" selected>8px</option>
+            <option value="12">12px</option>
+            <option value="16">16px</option>
+          </select>
+        </label>
+        <span id="make-info" class="muted"></span>
+      </div>
+      <p id="make-error" class="error" hidden></p>
+      <div id="make-out" hidden>
+        <div class="stage"><canvas id="make-canvas"></canvas></div>
+        <div class="actions">
+          <a id="download-btn" class="button primary" download="rgb-qr.png">PNGを保存</a>
+          <button id="try-read-btn">このコードを読んでみる</button>
+        </div>
+      </div>
+      <details>
+        <summary>色のルール</summary>
+        <ul class="legend">
+          <li><i style="background:#f00"></i>赤 = R だけ</li>
+          <li><i style="background:#0f0"></i>緑 = G だけ</li>
+          <li><i style="background:#00f"></i>青 = B だけ</li>
+          <li><i style="background:#ff0"></i>イエロー = R と G</li>
+          <li><i style="background:#0ff"></i>シアン = G と B</li>
+          <li><i style="background:#f0f"></i>マゼンタ = R と B</li>
+          <li><i style="background:#000"></i>黒 = 3枚とも</li>
+          <li><i style="background:#fff"></i>白 = どれでもない</li>
+        </ul>
+        <p class="muted">データは3等分して R → G → B の順に入り、読み取り時につなぎ直します。</p>
+      </details>
+    </section>
+  </main>
+
+  <script src="vendor/jsQR.js"></script>
+  <script src="vendor/qrcode-generator.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
