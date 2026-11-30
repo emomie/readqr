@@ -92,7 +92,7 @@ function brightOtsu(rgba, width, height, ch) {
 
 // 色のついた画素が集まっている範囲 (= コードがありそうな場所) を返す。
 // 背景の画素が色の基準を汚さないよう、基準はこの範囲の中だけから求める。
-function colorfulBox(rgba, width, height) {
+export function colorfulBox(rgba, width, height) {
   const xs = new Uint32Array(width);
   const ys = new Uint32Array(height);
   let count = 0;

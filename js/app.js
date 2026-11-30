@@ -82,11 +82,11 @@ function hideResult() {
 }
 
 // 見つけたコードの四隅を ctx に描く。scale は読み取り座標 -> 描画座標の倍率。
-function drawOutline(ctx, layers, scale = 1) {
+function drawOutline(ctx, layers, scale = 1, lineWidth = Math.max(3, ctx.canvas.width / 200)) {
   const loc = layers.find(Boolean)?.location;
   if (!loc) return;
   ctx.save();
-  ctx.lineWidth = Math.max(3, ctx.canvas.width / 200);
+  ctx.lineWidth = lineWidth;
   ctx.strokeStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0,0,0,0.7)';
   ctx.shadowBlur = 6;
@@ -245,25 +245,28 @@ async function startCamera() {
   cameraBtn.textContent = 'カメラを止める';
   setStatus('コードをカメラに向けてください');
 
-  camera.loop((frame) => {
+  camera.loop((shot) => {
+    const frame = shot.image;
     // 1フレームにつき2値化の戦略を1つだけ試し、読めたレイヤーを貯めていく
     const strategy = STRATEGIES[frameNo++ % STRATEGIES.length];
     const once = decodeOnce(frame.data, frame.width, frame.height, strategy);
     const result = acc.add(once.layers);
     if ($('debug').open) showLayerImages(once.images, frame.width, frame.height, once.layers);
     setLights(acc.have);
-    if (overlay.width !== frame.width) overlay.width = frame.width;
-    if (overlay.height !== frame.height) overlay.height = frame.height;
+    // 枠線は映像全体の座標で描く (読み取りは切り出した範囲で行っている)
+    if (overlay.width !== shot.vw) overlay.width = shot.vw;
+    if (overlay.height !== shot.vh) overlay.height = shot.vh;
     const octx = overlay.getContext('2d');
+    octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.clearRect(0, 0, overlay.width, overlay.height);
-    drawOutline(octx, once.layers);
+    octx.setTransform(1 / shot.scale, 0, 0, 1 / shot.scale, shot.x, shot.y);
+    drawOutline(octx, once.layers, 1, (Math.max(3, shot.vw / 200)) * shot.scale);
     const n = acc.have.filter(Boolean).length;
     if (result) {
       // 読めた瞬間のフレームを残して止める
       still.width = frame.width;
       still.height = frame.height;
       still.getContext('2d').putImageData(frame, 0, 0);
-      drawOutline(still.getContext('2d'), acc.layers);
       overlay.hidden = true;
       showLayerImages(once.images, frame.width, frame.height, acc.layers);
       const layers = acc.layers.slice();
