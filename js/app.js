@@ -72,6 +72,8 @@ function showResult(result, layers) {
   link.hidden = !url;
   if (url) link.href = url;
   $('copy-btn').hidden = !result;
+  // スマホだと映像の下に隠れて気づきにくいので、結果まで画面を動かす
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function hideResult() {
