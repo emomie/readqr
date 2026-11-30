@@ -237,7 +237,9 @@ async function startCamera() {
   still.hidden = true;
   video.hidden = false;
   overlay.hidden = false;
-  $('debug').hidden = true;
+  // 開いておくと、色分解の様子がフレームごとに見られる (読めないときの手がかり)
+  $('debug').hidden = false;
+  for (let l = 0; l < 3; l++) $(`layer-info-${l}`).textContent = '';
   cameraBtn.textContent = 'カメラを止める';
   setStatus('コードをカメラに向けてください');
 
@@ -246,6 +248,7 @@ async function startCamera() {
     const strategy = STRATEGIES[frameNo++ % STRATEGIES.length];
     const once = decodeOnce(frame.data, frame.width, frame.height, strategy);
     const result = acc.add(once.layers);
+    if ($('debug').open) showLayerImages(once.images, frame.width, frame.height, once.layers);
     setLights(acc.have);
     if (overlay.width !== frame.width) overlay.width = frame.width;
     if (overlay.height !== frame.height) overlay.height = frame.height;
