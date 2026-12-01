@@ -270,14 +270,14 @@ async function startCamera() {
         `判定 ${strategy.type}${strategy.win ? ' ' + strategy.win.toFixed(2) : ''}${strategy.unmix ? ' +混色補正' : ''} ・ ${ms}ms`;
     }
     setLights(acc.have);
-    // 枠線は映像全体の座標で描く (読み取りは切り出した範囲で行っている)
-    if (overlay.width !== shot.vw) overlay.width = shot.vw;
-    if (overlay.height !== shot.vh) overlay.height = shot.vh;
+    // 枠線は、見えている正方形の座標で描く
+    if (overlay.width !== shot.side) overlay.width = shot.side;
+    if (overlay.height !== shot.side) overlay.height = shot.side;
     const octx = overlay.getContext('2d');
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.clearRect(0, 0, overlay.width, overlay.height);
     octx.setTransform(1 / shot.scale, 0, 0, 1 / shot.scale, shot.x, shot.y);
-    drawOutline(octx, once.layers, 1, (Math.max(3, shot.vw / 200)) * shot.scale);
+    drawOutline(octx, once.layers, 1, Math.max(3, shot.side / 200) * shot.scale);
     const n = acc.have.filter(Boolean).length;
     if (result) {
       // 読めた瞬間のフレームを残して止める

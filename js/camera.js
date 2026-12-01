@@ -44,35 +44,39 @@ export class Camera {
 
   // 現在のフレームを読み取り用の画像にして返す。まだ映像が来ていなければ null。
   //
-  // crop が false なら映像全体を長辺 maxSide 以下に縮める。
+  // crop が false なら、見えている範囲 (映像中央の正方形) 全体を一辺 maxSide 以下に縮める。
   // crop が true なら、小さく縮めた絵で色のついた範囲を探し、その範囲だけを切り出して
   // 長辺 maxSide 以下にする (コードが小さく写っていても1マスの画素数を稼げる)。
   // どちらが読みやすいかは写り方によるので、呼ぶ側でフレームごとに切り替える。
   //
-  // 戻り値: { image: ImageData, x, y, scale, vw, vh }
-  //   画像の座標 (u, v) は、映像の座標 (x + u / scale, y + v / scale) にあたる。
+  // 戻り値: { image: ImageData, x, y, scale, side, vw, vh }
+  //   side は画面に見せている正方形の一辺 (映像の画素数)。
+  //   画像の座標 (u, v) は、その正方形の中の座標 (x + u / scale, y + v / scale) にあたる。
   grab({ crop = false, maxSide = 720 } = {}) {
     const { videoWidth: vw, videoHeight: vh } = this.video;
     if (!vw || !vh) return null;
 
-    let x = 0;
-    let y = 0;
-    let cw = vw;
-    let ch = vh;
+    // 画面には映像の中央の正方形だけを見せているので、読むのもその範囲だけにする
+    const side = Math.min(vw, vh);
+    const sx = Math.floor((vw - side) / 2);
+    const sy = Math.floor((vh - side) / 2);
+    let x = sx;
+    let y = sy;
+    let cw = side;
+    let ch = side;
     if (crop) {
-      const pk = Math.min(1, 320 / Math.max(vw, vh));
-      const pw = Math.max(1, Math.round(vw * pk));
-      const ph = Math.max(1, Math.round(vh * pk));
+      const pk = Math.min(1, 320 / side);
+      const pw = Math.max(1, Math.round(side * pk));
       if (this.probe.width !== pw) this.probe.width = pw;
-      if (this.probe.height !== ph) this.probe.height = ph;
-      this.probeCtx.drawImage(this.video, 0, 0, pw, ph);
-      const box = colorfulBox(this.probeCtx.getImageData(0, 0, pw, ph).data, pw, ph);
+      if (this.probe.height !== pw) this.probe.height = pw;
+      this.probeCtx.drawImage(this.video, sx, sy, side, side, 0, 0, pw, pw);
+      const box = colorfulBox(this.probeCtx.getImageData(0, 0, pw, pw).data, pw, pw);
       // 余白 (クワイエットゾーン) と位置検出パターンを落とさないよう、広めに取る
       const pad = (Math.max(box.x1 - box.x0, box.y1 - box.y0) / pk) * 0.3;
-      x = Math.max(0, Math.floor(box.x0 / pk - pad));
-      y = Math.max(0, Math.floor(box.y0 / pk - pad));
-      cw = Math.min(vw, Math.ceil(box.x1 / pk + pad)) - x;
-      ch = Math.min(vh, Math.ceil(box.y1 / pk + pad)) - y;
+      x = sx + Math.max(0, Math.floor(box.x0 / pk - pad));
+      y = sy + Math.max(0, Math.floor(box.y0 / pk - pad));
+      cw = Math.min(sx + side, sx + Math.ceil(box.x1 / pk + pad)) - x;
+      ch = Math.min(sy + side, sy + Math.ceil(box.y1 / pk + pad)) - y;
     }
 
     const scale = Math.min(1, maxSide / Math.max(cw, ch));
@@ -82,7 +86,7 @@ export class Camera {
     if (this.work.height !== h) this.work.height = h;
     this.ctx.imageSmoothingQuality = 'high';
     this.ctx.drawImage(this.video, x, y, cw, ch, 0, 0, w, h);
-    return { image: this.ctx.getImageData(0, 0, w, h), x, y, scale, vw, vh, crop };
+    return { image: this.ctx.getImageData(0, 0, w, h), x: x - sx, y: y - sy, scale, side, vw, vh, crop };
   }
 
   // onFrame(grab の戻り値) を映像が続く限り呼び続ける。重い処理でも詰まらないよう1回ずつ待つ。
