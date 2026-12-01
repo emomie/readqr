@@ -5,7 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3色QR リーダー</title>
   <meta name="description" content="赤・緑・青の3枚を重ねた、容量3倍のQRコードを読む・作る">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=9">
+  <!-- 更新のたびに v を上げる。ブラウザが古い CSS / JS を使い続けるのを防ぐ -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/app.js": "./js/app.js?v=9",
+      "./js/format.js": "./js/format.js?v=9",
+      "./js/encoder.js": "./js/encoder.js?v=9",
+      "./js/decoder.js": "./js/decoder.js?v=9",
+      "./js/camera.js": "./js/camera.js?v=9"
+    }
+  }
+  </script>
 </head>
 <body>
   <header>
@@ -116,10 +128,10 @@
     </section>
   </main>
 
-  <footer><span id="build">版 8</span></footer>
+  <footer><span id="build">版 9</span></footer>
 
   <script src="vendor/jsQR.js"></script>
   <script src="vendor/qrcode-generator.js"></script>
-  <script type="module" src="js/app.js"></script>
+  <script type="module">import './js/app.js';</script>
 </body>
 </html>

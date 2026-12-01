@@ -120,7 +120,8 @@ button:focus-visible, .button:focus-visible, textarea:focus-visible, select:focu
 .stage.drag { border-color: var(--b); }
 .stage canvas { display: block; max-width: 100%; max-height: 70vh; }
 /* カメラは正方形で見せる (縦長だとスマホで下が画面外になり、コードを収めにくい) */
-.stage video { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.stage.camera { aspect-ratio: 1 / 1; }
+.stage.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .stage #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage .hint { color: var(--muted); padding: 0 16px; text-align: center; font-size: 0.9rem; }
 .stage:not(.empty) .hint { display: none; }

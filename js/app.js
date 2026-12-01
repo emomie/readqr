@@ -221,6 +221,7 @@ let frameNo = 0;
 function stopCamera() {
   if (!camera.running && !camera.stream) return;
   camera.stop();
+  stage.classList.remove('camera');
   cameraBtn.textContent = 'カメラで読む';
 }
 
@@ -249,6 +250,7 @@ async function startCamera() {
   // 開いておくと、色分解の様子がフレームごとに見られる (読めないときの手がかり)
   $('debug').hidden = false;
   for (let l = 0; l < 3; l++) $(`layer-info-${l}`).textContent = '';
+  stage.classList.add('camera');
   cameraBtn.textContent = 'カメラを止める';
   setStatus('コードをカメラに向けてください');
 
