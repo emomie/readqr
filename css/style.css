@@ -194,4 +194,6 @@ textarea { width: 100%; margin-top: 6px; resize: vertical; }
 #result-layers { margin-bottom: 14px; }
 #result-layers pre { margin: 8px 0 0; font-size: 0.85rem; }
 
+footer { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; color: var(--muted); font-size: 0.75rem; }
+
 [hidden] { display: none !important; }
