@@ -40,8 +40,9 @@ const check = (name, ok, detail = '') => {
 
 const TEXT = 'https://example.com/rgb-qr?こんにちは=三色&id=0123456789abcdef';
 
-async function makeCode(page, text, ec = 'M', scale = '8') {
+async function makeCode(page, text, ec = 'M', scale = '8', scheme = 'overlay') {
   await page.click('#tab-make');
+  await page.selectOption('#make-scheme', scheme);
   await page.selectOption('#make-ec', ec);
   await page.selectOption('#make-scale', scale);
   await page.fill('#make-text', text);
@@ -99,9 +100,6 @@ check(
   await page.textContent('#result-meta')
 );
 if (shotDir) await page.screenshot({ path: path.join(shotDir, 'read-channel.png'), fullPage: true });
-await page.click('#tab-make');
-await page.selectOption('#make-scheme', 'overlay');
-
 // ---------- 2. 劣化耐性 ----------
 
 await makeCode(page, TEXT);
