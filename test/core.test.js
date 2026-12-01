@@ -189,9 +189,8 @@ test('カメラ模擬: 普通の白黒QRも読める', () => {
 });
 
 // チャンネル式の配色 (R/G/B チャンネルに白黒QRを1枚ずつ。他のツールで作られたコードに多い)
-test('配色: チャンネル式も自動判別して読める', () => {
-  const img = renderRGBA(buildMatrix(text), 6, 4, 'channel');
-  // チャンネル式では、各チャンネルがそのまま白黒のQRになっている
+test('配色: 既定はチャンネル式で、各チャンネルがそのまま白黒のQRになる', () => {
+  const img = renderRGBA(buildMatrix(text), 6);
   const m = buildMatrix(text);
   const px = (4 * 6 + 8 * 6) * img.width * 4 + (4 * 6 + 8 * 6) * 4;
   const mask = m.masks[8 * m.size + 8];
@@ -199,14 +198,15 @@ test('配色: チャンネル式も自動判別して読める', () => {
   const out = decodeImage(img.data, img.width, img.height);
   assert.equal(out.result?.text, text);
   assert.equal(out.result.scheme, 'channel');
-  assert.equal(roundtrip(text).result.scheme, 'overlay');
 });
 
-test('配色: チャンネル式 + カメラ模擬 (色の漏れ 30%)', () => {
-  const img = simulateCamera(renderRGBA(buildMatrix(text), 5, 4, 'channel'), { leak: 0.3 });
+test('配色: 旧配色 (重なりがCMY) も読める。カメラ模擬つき', () => {
+  const plain = renderRGBA(buildMatrix(text), 6, 4, 'overlay');
+  assert.equal(decodeImage(plain.data, plain.width, plain.height).result?.scheme, 'overlay');
+  const img = simulateCamera(renderRGBA(buildMatrix(text), 5, 4, 'overlay'), { leak: 0.3 });
   const out = decodeImage(img.data, img.width, img.height);
   assert.equal(out.result?.text, text);
-  assert.equal(out.result.scheme, 'channel');
+  assert.equal(out.result.scheme, 'overlay');
 });
 
 test('LayerAccumulator: フレームをまたいで貯め、食い違ったらやり直す', () => {

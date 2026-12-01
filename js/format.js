@@ -29,7 +29,7 @@ export const PALETTE = [
 //            (インクを重ねたときの色と一致する。他のツールで作られたコードに多い)
 export const PALETTE_CHANNEL = PALETTE.map((_, mask) => [mask & 1 ? 0 : 255, mask & 2 ? 0 : 255, mask & 4 ? 0 : 255]);
 export const SCHEMES = {
-  overlay: { label: '重なりがCMY', palette: PALETTE },
+  overlay: { label: '重なりがCMY（旧）', palette: PALETTE },
   channel: { label: 'チャンネル式', palette: PALETTE_CHANNEL },
 };
 

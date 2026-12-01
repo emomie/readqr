@@ -40,9 +40,8 @@ const check = (name, ok, detail = '') => {
 
 const TEXT = 'https://example.com/rgb-qr?こんにちは=三色&id=0123456789abcdef';
 
-async function makeCode(page, text, ec = 'M', scale = '8', scheme = 'overlay') {
+async function makeCode(page, text, ec = 'M', scale = '8') {
   await page.click('#tab-make');
-  await page.selectOption('#make-scheme', scheme);
   await page.selectOption('#make-ec', ec);
   await page.selectOption('#make-scale', scale);
   await page.fill('#make-text', text);
@@ -89,17 +88,11 @@ if (shotDir) {
   await phone.close();
 }
 
-// チャンネル式の配色で作って読む
 await makeCode(page, TEXT);
-await page.selectOption('#make-scheme', 'channel');
 await page.click('#try-read-btn');
 await page.waitForSelector('#result:not([hidden])');
-check(
-  'UI往復: チャンネル式の配色',
-  (await page.textContent('#result-text')) === TEXT && (await page.textContent('#result-meta')).includes('チャンネル式'),
-  await page.textContent('#result-meta')
-);
-if (shotDir) await page.screenshot({ path: path.join(shotDir, 'read-channel.png'), fullPage: true });
+check('作成した3色QRはチャンネル式', (await page.textContent('#result-meta')).includes('チャンネル式'), await page.textContent('#result-meta'));
+
 // ---------- 2. 劣化耐性 ----------
 
 await makeCode(page, TEXT);

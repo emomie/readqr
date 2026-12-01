@@ -58,6 +58,7 @@
 
       <details id="debug" hidden>
         <summary>色分解した3レイヤーを見る</summary>
+        <p id="debug-info" class="muted"></p>
         <div class="layers">
           <figure><canvas id="layer-0"></canvas><figcaption>R レイヤー <span id="layer-info-0"></span></figcaption></figure>
           <figure><canvas id="layer-1"></canvas><figcaption>G レイヤー <span id="layer-info-1"></span></figcaption></figure>
@@ -86,12 +87,6 @@
             <option value="16">16px</option>
           </select>
         </label>
-        <label>配色
-          <select id="make-scheme">
-            <option value="channel" selected>チャンネル式</option>
-            <option value="overlay">重なりがCMY</option>
-          </select>
-        </label>
         <span id="make-info" class="muted"></span>
       </div>
       <p id="make-error" class="error" hidden></p>
@@ -104,24 +99,24 @@
       </div>
       <details>
         <summary>色のルール</summary>
-        <p class="muted">配色は2通りあり、読み取りはどちらも自動で判別します。</p>
+        <p class="muted">画像の R・G・B チャンネルそれぞれに、白黒のQRを1枚ずつ入れています。</p>
         <table class="legend">
-          <tr><th>暗のレイヤー</th><th>重なりがCMY</th><th>チャンネル式</th></tr>
-          <tr><td>R だけ</td><td><i style="background:#f00"></i>赤</td><td><i style="background:#0ff"></i>シアン</td></tr>
-          <tr><td>G だけ</td><td><i style="background:#0f0"></i>緑</td><td><i style="background:#f0f"></i>マゼンタ</td></tr>
-          <tr><td>B だけ</td><td><i style="background:#00f"></i>青</td><td><i style="background:#ff0"></i>イエロー</td></tr>
-          <tr><td>R と G</td><td><i style="background:#ff0"></i>イエロー</td><td><i style="background:#00f"></i>青</td></tr>
-          <tr><td>G と B</td><td><i style="background:#0ff"></i>シアン</td><td><i style="background:#f00"></i>赤</td></tr>
-          <tr><td>R と B</td><td><i style="background:#f0f"></i>マゼンタ</td><td><i style="background:#0f0"></i>緑</td></tr>
-          <tr><td>3枚とも</td><td><i style="background:#000"></i>黒</td><td><i style="background:#000"></i>黒</td></tr>
-          <tr><td>なし</td><td><i style="background:#fff"></i>白</td><td><i style="background:#fff"></i>白</td></tr>
+          <tr><th>暗になっているQR</th><th>色</th></tr>
+          <tr><td>なし</td><td><i style="background:#fff"></i>白</td></tr>
+          <tr><td>R だけ</td><td><i style="background:#0ff"></i>シアン</td></tr>
+          <tr><td>G だけ</td><td><i style="background:#f0f"></i>マゼンタ</td></tr>
+          <tr><td>B だけ</td><td><i style="background:#ff0"></i>イエロー</td></tr>
+          <tr><td>R と G</td><td><i style="background:#00f"></i>青</td></tr>
+          <tr><td>G と B</td><td><i style="background:#f00"></i>赤</td></tr>
+          <tr><td>R と B</td><td><i style="background:#0f0"></i>緑</td></tr>
+          <tr><td>3枚とも</td><td><i style="background:#000"></i>黒</td></tr>
         </table>
-        <p class="muted">チャンネル式は、画像の R・G・B チャンネルそれぞれに白黒のQRを1枚ずつ入れる方式です。データは3等分して R → G → B の順に入り、読み取り時につなぎ直します。</p>
+        <p class="muted">データは3等分して R → G → B の順に入り、読み取り時につなぎ直します。</p>
       </details>
     </section>
   </main>
 
-  <footer><span id="build">版 6</span></footer>
+  <footer><span id="build">版 7</span></footer>
 
   <script src="vendor/jsQR.js"></script>
   <script src="vendor/qrcode-generator.js"></script>

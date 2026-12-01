@@ -257,10 +257,18 @@ async function startCamera() {
     // 1フレームにつき2値化の戦略を1つだけ試し、読めたレイヤーを貯めていく
     const strategy = STRATEGIES[frameNo++ % STRATEGIES.length];
     // 配色がまだわからないうちは両方試す。1枚でも読めたら、その配色に絞る
-    const schemes = acc.scheme ? [acc.scheme] : frameNo % 2 ? SCHEME_ORDER : [...SCHEME_ORDER].reverse();
+    const schemes = acc.scheme ? [acc.scheme] : SCHEME_ORDER;
+    const t0 = performance.now();
     const once = decodeOnce(frame.data, frame.width, frame.height, strategy, schemes);
+    const ms = Math.round(performance.now() - t0);
     const result = acc.add(once.layers);
-    if ($('debug').open) showLayerImages(once.images, frame.width, frame.height, once.layers);
+    if ($('debug').open) {
+      showLayerImages(once.images, frame.width, frame.height, once.layers);
+      // 読めないときの手がかり。スクショで送ってもらえれば状況がわかる
+      $('debug-info').textContent =
+        `映像 ${shot.vw}×${shot.vh} ・ ${shot.crop ? '切り出し' : '全体'} ${frame.width}×${frame.height} ・ ` +
+        `判定 ${strategy.type}${strategy.win ? ' ' + strategy.win.toFixed(2) : ''}${strategy.unmix ? ' +混色補正' : ''} ・ ${ms}ms`;
+    }
     setLights(acc.have);
     // 枠線は映像全体の座標で描く (読み取りは切り出した範囲で行っている)
     if (overlay.width !== shot.vw) overlay.width = shot.vw;
@@ -321,7 +329,7 @@ function updateMake() {
   }
   try {
     const matrix = buildMatrix(text, ec);
-    drawToCanvas(makeCanvas, matrix, Number(makeScale.value), 4, $('make-scheme').value);
+    drawToCanvas(makeCanvas, matrix, Number(makeScale.value));
     $('make-out').hidden = false;
     $('make-info').textContent =
       `${used.toLocaleString()} / ${max.toLocaleString()} バイト ・ バージョン${matrix.version}（${matrix.size}×${matrix.size}マス）`;
@@ -337,7 +345,6 @@ function updateMake() {
 makeText.addEventListener('input', updateMake);
 makeEc.addEventListener('change', updateMake);
 makeScale.addEventListener('change', updateMake);
-$('make-scheme').addEventListener('change', updateMake);
 $('try-read-btn').addEventListener('click', () => {
   showTab('read');
   readSource(makeCanvas, makeCanvas.width, makeCanvas.height);

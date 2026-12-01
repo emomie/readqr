@@ -266,7 +266,8 @@ export function separateLayers(masks, width, height, scheme = 'overlay') {
   return layers;
 }
 
-export const SCHEME_ORDER = ['overlay', 'channel'];
+// チャンネル式のほうが一般的なので先に試す
+export const SCHEME_ORDER = ['channel', 'overlay'];
 
 // 1つの戦略で1回だけ試す (カメラの1フレーム用)。
 // 配色は schemes の順に試し、1枚でも読めた配色を採用する (白黒のQRはどちらでも同じ絵になる)。

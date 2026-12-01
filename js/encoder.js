@@ -50,7 +50,7 @@ export function buildMatrix(text, ecLevel = 'M') {
 }
 
 // 行列 -> RGBAピクセル。scale は1モジュールのピクセル数、margin は余白のモジュール数。
-export function renderRGBA(matrix, scale = 8, margin = 4, scheme = 'overlay') {
+export function renderRGBA(matrix, scale = 8, margin = 4, scheme = 'channel') {
   const { size, masks } = matrix;
   const palette = SCHEMES[scheme].palette;
   const width = (size + margin * 2) * scale;
@@ -75,7 +75,7 @@ export function renderRGBA(matrix, scale = 8, margin = 4, scheme = 'overlay') {
   return { data, width, height: width };
 }
 
-export function drawToCanvas(canvas, matrix, scale = 8, margin = 4, scheme = 'overlay') {
+export function drawToCanvas(canvas, matrix, scale = 8, margin = 4, scheme = 'channel') {
   const img = renderRGBA(matrix, scale, margin, scheme);
   canvas.width = img.width;
   canvas.height = img.height;
