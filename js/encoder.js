@@ -1,6 +1,6 @@
 // テキスト -> 3色QR。行列の合成とRGBA化は純粋関数、canvas描画だけがDOM依存。
 
-import { PALETTE, MAX_BYTES_PER_LAYER, textToBytes, splitBytes } from './format.js';
+import { SCHEMES, MAX_BYTES_PER_LAYER, textToBytes, splitBytes } from './format.js';
 
 function qrLib() {
   const lib = globalThis.qrcode;
@@ -50,15 +50,16 @@ export function buildMatrix(text, ecLevel = 'M') {
 }
 
 // 行列 -> RGBAピクセル。scale は1モジュールのピクセル数、margin は余白のモジュール数。
-export function renderRGBA(matrix, scale = 8, margin = 4) {
+export function renderRGBA(matrix, scale = 8, margin = 4, scheme = 'overlay') {
   const { size, masks } = matrix;
+  const palette = SCHEMES[scheme].palette;
   const width = (size + margin * 2) * scale;
   const data = new Uint8ClampedArray(width * width * 4).fill(255);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const m = masks[y * size + x];
       if (m === 0) continue;
-      const [r, g, b] = PALETTE[m];
+      const [r, g, b] = palette[m];
       const x0 = (x + margin) * scale;
       const y0 = (y + margin) * scale;
       for (let dy = 0; dy < scale; dy++) {
@@ -74,8 +75,8 @@ export function renderRGBA(matrix, scale = 8, margin = 4) {
   return { data, width, height: width };
 }
 
-export function drawToCanvas(canvas, matrix, scale = 8, margin = 4) {
-  const img = renderRGBA(matrix, scale, margin);
+export function drawToCanvas(canvas, matrix, scale = 8, margin = 4, scheme = 'overlay') {
+  const img = renderRGBA(matrix, scale, margin, scheme);
   canvas.width = img.width;
   canvas.height = img.height;
   canvas.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);

@@ -22,6 +22,20 @@ export const PALETTE = [
   [0, 0, 0],       // 7: R+G+B     -> 黒
 ];
 
+// 配色は2通りある。どちらも同じ8色を使うが、色とレイヤーの対応が違う。
+//   overlay: 上の表。単色 = 赤・緑・青、2枚重なり = イエロー・シアン・マゼンタ、3枚 = 黒。
+//   channel: 画像の R/G/B チャンネルそれぞれに白黒QRを1枚ずつ入れる方式。
+//            単色 = シアン・マゼンタ・イエロー、2枚重なり = 青・緑・赤、3枚 = 黒。
+//            (インクを重ねたときの色と一致する。他のツールで作られたコードに多い)
+export const PALETTE_CHANNEL = PALETTE.map((_, mask) => [mask & 1 ? 0 : 255, mask & 2 ? 0 : 255, mask & 4 ? 0 : 255]);
+export const SCHEMES = {
+  overlay: { label: '重なりがCMY', palette: PALETTE },
+  channel: { label: 'チャンネル式', palette: PALETTE_CHANNEL },
+};
+
+// overlay のレイヤーマスク -> 同じ色を channel として読んだときのレイヤーマスク
+export const OVERLAY_TO_CHANNEL_MASK = Uint8Array.from(PALETTE, ([r, g, b]) => (r ? 0 : 1) | (g ? 0 : 2) | (b ? 0 : 4));
+
 // 読み取り側の逆引き。各チャンネルが「明るい」かどうかの3ビット
 // (r << 2 | g << 1 | b) からレイヤーマスクを返す。
 export const CHANNEL_BITS_TO_MASK = new Uint8Array(8);

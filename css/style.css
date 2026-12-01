@@ -187,7 +187,11 @@ textarea { width: 100%; margin-top: 6px; resize: vertical; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 .error { color: var(--error); }
 
-.legend { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; font-size: 0.9rem; }
+.legend { border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+.legend th, .legend td { text-align: left; padding: 4px 16px 4px 0; font-weight: normal; }
+.legend th { color: var(--muted); font-size: 0.8rem; }
 .legend i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 3px; vertical-align: -3px; margin-right: 8px; }
+#result-layers { margin-bottom: 14px; }
+#result-layers pre { margin: 8px 0 0; font-size: 0.85rem; }
 
 [hidden] { display: none !important; }

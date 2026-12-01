@@ -45,6 +45,10 @@
           <span id="result-meta"></span>
         </div>
         <pre id="result-text"></pre>
+        <details id="result-layers" hidden>
+          <summary>レイヤーごとの中身</summary>
+          <pre id="result-layers-text"></pre>
+        </details>
         <div class="actions">
           <button id="copy-btn">コピー</button>
           <a id="open-link" class="button" target="_blank" rel="noopener noreferrer" hidden>リンクを開く</a>
@@ -82,6 +86,12 @@
             <option value="16">16px</option>
           </select>
         </label>
+        <label>配色
+          <select id="make-scheme">
+            <option value="overlay" selected>重なりがCMY</option>
+            <option value="channel">チャンネル式</option>
+          </select>
+        </label>
         <span id="make-info" class="muted"></span>
       </div>
       <p id="make-error" class="error" hidden></p>
@@ -94,17 +104,19 @@
       </div>
       <details>
         <summary>色のルール</summary>
-        <ul class="legend">
-          <li><i style="background:#f00"></i>赤 = R だけ</li>
-          <li><i style="background:#0f0"></i>緑 = G だけ</li>
-          <li><i style="background:#00f"></i>青 = B だけ</li>
-          <li><i style="background:#ff0"></i>イエロー = R と G</li>
-          <li><i style="background:#0ff"></i>シアン = G と B</li>
-          <li><i style="background:#f0f"></i>マゼンタ = R と B</li>
-          <li><i style="background:#000"></i>黒 = 3枚とも</li>
-          <li><i style="background:#fff"></i>白 = どれでもない</li>
-        </ul>
-        <p class="muted">データは3等分して R → G → B の順に入り、読み取り時につなぎ直します。</p>
+        <p class="muted">配色は2通りあり、読み取りはどちらも自動で判別します。</p>
+        <table class="legend">
+          <tr><th>暗のレイヤー</th><th>重なりがCMY</th><th>チャンネル式</th></tr>
+          <tr><td>R だけ</td><td><i style="background:#f00"></i>赤</td><td><i style="background:#0ff"></i>シアン</td></tr>
+          <tr><td>G だけ</td><td><i style="background:#0f0"></i>緑</td><td><i style="background:#f0f"></i>マゼンタ</td></tr>
+          <tr><td>B だけ</td><td><i style="background:#00f"></i>青</td><td><i style="background:#ff0"></i>イエロー</td></tr>
+          <tr><td>R と G</td><td><i style="background:#ff0"></i>イエロー</td><td><i style="background:#00f"></i>青</td></tr>
+          <tr><td>G と B</td><td><i style="background:#0ff"></i>シアン</td><td><i style="background:#f00"></i>赤</td></tr>
+          <tr><td>R と B</td><td><i style="background:#f0f"></i>マゼンタ</td><td><i style="background:#0f0"></i>緑</td></tr>
+          <tr><td>3枚とも</td><td><i style="background:#000"></i>黒</td><td><i style="background:#000"></i>黒</td></tr>
+          <tr><td>なし</td><td><i style="background:#fff"></i>白</td><td><i style="background:#fff"></i>白</td></tr>
+        </table>
+        <p class="muted">チャンネル式は、画像の R・G・B チャンネルそれぞれに白黒のQRを1枚ずつ入れる方式です。データは3等分して R → G → B の順に入り、読み取り時につなぎ直します。</p>
       </details>
     </section>
   </main>

@@ -88,6 +88,20 @@ if (shotDir) {
   await phone.close();
 }
 
+// チャンネル式の配色で作って読む
+await makeCode(page, TEXT);
+await page.selectOption('#make-scheme', 'channel');
+await page.click('#try-read-btn');
+await page.waitForSelector('#result:not([hidden])');
+check(
+  'UI往復: チャンネル式の配色',
+  (await page.textContent('#result-text')) === TEXT && (await page.textContent('#result-meta')).includes('チャンネル式'),
+  await page.textContent('#result-meta')
+);
+if (shotDir) await page.screenshot({ path: path.join(shotDir, 'read-channel.png'), fullPage: true });
+await page.click('#tab-make');
+await page.selectOption('#make-scheme', 'overlay');
+
 // ---------- 2. 劣化耐性 ----------
 
 await makeCode(page, TEXT);

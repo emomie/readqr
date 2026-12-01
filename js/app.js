@@ -1,6 +1,6 @@
-import { LAYER_NAMES, MAX_BYTES_PER_LAYER, textToBytes, bytesToText } from './format.js';
+import { LAYER_NAMES, MAX_BYTES_PER_LAYER, SCHEMES, textToBytes, bytesToText } from './format.js';
 import { buildMatrix, drawToCanvas } from './encoder.js';
-import { decodeImage, decodeOnce, LayerAccumulator, STRATEGIES } from './decoder.js';
+import { decodeImage, decodeOnce, LayerAccumulator, STRATEGIES, SCHEME_ORDER } from './decoder.js';
 import { Camera } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,7 +57,8 @@ function showResult(result, layers) {
     $('result-kind').textContent = result.kind === 'mono' ? '普通のQRコード' : '3色QRコード';
     const version = layers.find(Boolean)?.version;
     const split = result.kind === 'rgb' ? `（${layers.map((l, i) => `${LAYER_NAMES[i]} ${l.bytes.length}`).join(' + ')}）` : '';
-    $('result-meta').textContent = `${result.bytes.length}バイト${split}${version ? ` ・ バージョン${version}` : ''}`;
+    const scheme = result.kind === 'rgb' && result.scheme ? ` ・ 配色: ${SCHEMES[result.scheme].label}` : '';
+    $('result-meta').textContent = `${result.bytes.length}バイト${split}${version ? ` ・ バージョン${version}` : ''}${scheme}`;
     $('result-text').textContent = result.text;
   } else {
     const got = layers.map((l, i) => (l ? LAYER_NAMES[i] : null)).filter(Boolean);
@@ -67,6 +68,12 @@ function showResult(result, layers) {
       .map((l, i) => `${LAYER_NAMES[i]}: ${l ? bytesToText(l.bytes) : '（読めず）'}`)
       .join('\n');
   }
+  // レイヤーごとの中身。別のツールで作られたコードは3枚が別々のデータのこともある
+  const per = $('result-layers');
+  per.hidden = !(result && result.kind === 'rgb');
+  $('result-layers-text').textContent = layers
+    .map((l, i) => `${LAYER_NAMES[i]}: ${l ? bytesToText(l.bytes) : '（読めず）'}`)
+    .join('\n');
   const link = $('open-link');
   const url = result && /^https?:\/\/\S+$/i.test(result.text.trim()) ? result.text.trim() : null;
   link.hidden = !url;
@@ -249,7 +256,9 @@ async function startCamera() {
     const frame = shot.image;
     // 1フレームにつき2値化の戦略を1つだけ試し、読めたレイヤーを貯めていく
     const strategy = STRATEGIES[frameNo++ % STRATEGIES.length];
-    const once = decodeOnce(frame.data, frame.width, frame.height, strategy);
+    // 配色がまだわからないうちは両方試す。1枚でも読めたら、その配色に絞る
+    const schemes = acc.scheme ? [acc.scheme] : frameNo % 2 ? SCHEME_ORDER : [...SCHEME_ORDER].reverse();
+    const once = decodeOnce(frame.data, frame.width, frame.height, strategy, schemes);
     const result = acc.add(once.layers);
     if ($('debug').open) showLayerImages(once.images, frame.width, frame.height, once.layers);
     setLights(acc.have);
@@ -312,7 +321,7 @@ function updateMake() {
   }
   try {
     const matrix = buildMatrix(text, ec);
-    drawToCanvas(makeCanvas, matrix, Number(makeScale.value));
+    drawToCanvas(makeCanvas, matrix, Number(makeScale.value), 4, $('make-scheme').value);
     $('make-out').hidden = false;
     $('make-info').textContent =
       `${used.toLocaleString()} / ${max.toLocaleString()} バイト ・ バージョン${matrix.version}（${matrix.size}×${matrix.size}マス）`;
@@ -328,6 +337,7 @@ function updateMake() {
 makeText.addEventListener('input', updateMake);
 makeEc.addEventListener('change', updateMake);
 makeScale.addEventListener('change', updateMake);
+$('make-scheme').addEventListener('change', updateMake);
 $('try-read-btn').addEventListener('click', () => {
   showTab('read');
   readSource(makeCanvas, makeCanvas.width, makeCanvas.height);

@@ -1,6 +1,6 @@
 // 画像 (RGBA) -> 3レイヤーに色分解 -> それぞれを jsQR で読む。DOM非依存。
 
-import { CHANNEL_BITS_TO_MASK, PALETTE, assemble, bytesEqual } from './format.js';
+import { CHANNEL_BITS_TO_MASK, OVERLAY_TO_CHANNEL_MASK, PALETTE, assemble, bytesEqual } from './format.js';
 
 function jsQRLib() {
   const lib = globalThis.jsQR;
@@ -231,7 +231,7 @@ function refineByUnmixing(rgba, width, height, masks) {
   for (let i = 0, p = 0; i < n; i++, p += 4) masks[i] = CHANNEL_BITS_TO_MASK[bitsAt(p)];
 }
 
-// 各画素がどのレイヤーで暗か (レイヤーマスク) を返す。
+// 各画素がどの色か (overlay 配色でのレイヤーマスク) を返す。
 export function classify(rgba, width, height, strategy = STRATEGIES[0]) {
   const bright = [0, 1, 2].map((ch) =>
     strategy.type === 'otsu'
@@ -247,13 +247,12 @@ export function classify(rgba, width, height, strategy = STRATEGIES[0]) {
   return masks;
 }
 
-// RGBA画像を、レイヤーごとの白黒RGBA画像3枚に分解する。
-export function separateLayers(rgba, width, height, strategy = STRATEGIES[0]) {
-  const masks = classify(rgba, width, height, strategy);
+// 分類結果を、レイヤーごとの白黒RGBA画像3枚に分ける。scheme は配色 ('overlay' | 'channel')。
+export function separateLayers(masks, width, height, scheme = 'overlay') {
   const n = width * height;
   const layers = [0, 1, 2].map(() => new Uint8ClampedArray(n * 4));
   for (let i = 0; i < n; i++) {
-    const mask = masks[i];
+    const mask = scheme === 'channel' ? OVERLAY_TO_CHANNEL_MASK[masks[i]] : masks[i];
     const p = i * 4;
     for (let l = 0; l < 3; l++) {
       const v = mask & (1 << l) ? 0 : 255;
@@ -267,27 +266,40 @@ export function separateLayers(rgba, width, height, strategy = STRATEGIES[0]) {
   return layers;
 }
 
+export const SCHEME_ORDER = ['overlay', 'channel'];
+
 // 1つの戦略で1回だけ試す (カメラの1フレーム用)。
-// 戻り値: { layers: [{bytes, location, version} | null] x3, images: [RGBA x3] }
-export function decodeOnce(rgba, width, height, strategy = STRATEGIES[0], skip = [false, false, false]) {
+// 配色は schemes の順に試し、1枚でも読めた配色を採用する (白黒のQRはどちらでも同じ絵になる)。
+// 戻り値: { layers: [{bytes, location, version, scheme} | null] x3, images: [RGBA x3], scheme | null }
+export function decodeOnce(rgba, width, height, strategy = STRATEGIES[0], schemes = SCHEME_ORDER) {
   const jsQR = jsQRLib();
-  const images = separateLayers(rgba, width, height, strategy);
-  const layers = images.map((img, l) => {
-    if (skip[l]) return null;
-    const res = jsQR(img, width, height, { inversionAttempts: 'dontInvert' });
-    if (!res) return null;
-    return { bytes: Uint8Array.from(res.binaryData), location: res.location, version: res.version };
-  });
-  return { layers, images };
+  const masks = classify(rgba, width, height, strategy);
+  let first = null;
+  for (const scheme of schemes) {
+    const images = separateLayers(masks, width, height, scheme);
+    const layers = images.map((img) => {
+      const res = jsQR(img, width, height, { inversionAttempts: 'dontInvert' });
+      if (!res) return null;
+      return { bytes: Uint8Array.from(res.binaryData), location: res.location, version: res.version, scheme };
+    });
+    if (layers.some(Boolean)) return { layers, images, scheme };
+    first ??= { layers, images, scheme: null };
+  }
+  return first;
 }
 
 // 静止画用。全レイヤーが読めるまで戦略を順に試す。
-// 戻り値: { layers, images, result | null }  result は format.assemble の戻り値
+// 戻り値: { layers, images, scheme, result | null }  result は format.assemble の戻り値 + scheme
 export function decodeImage(rgba, width, height) {
-  const layers = [null, null, null];
+  let layers = [null, null, null];
   let images = null;
+  let scheme = null;
   for (const strategy of STRATEGIES) {
-    const once = decodeOnce(rgba, width, height, strategy, layers.map(Boolean));
+    const once = decodeOnce(rgba, width, height, strategy, scheme ? [scheme] : SCHEME_ORDER);
+    const got = once.layers.filter(Boolean).length;
+    if (!images) images = once.images;
+    if (got === 0) continue;
+    scheme = once.scheme;
     let gained = false;
     once.layers.forEach((r, l) => {
       if (r && !layers[l]) {
@@ -295,11 +307,11 @@ export function decodeImage(rgba, width, height) {
         gained = true;
       }
     });
-    if (gained || !images) images = once.images;
+    if (gained) images = once.images;
     if (layers.every(Boolean)) break;
   }
-  const result = layers.every(Boolean) ? assemble(layers.map((l) => l.bytes)) : null;
-  return { layers, images, result };
+  const result = layers.every(Boolean) ? { ...assemble(layers.map((l) => l.bytes)), scheme } : null;
+  return { layers, images, scheme, result };
 }
 
 // カメラ用。フレームをまたいで読めたレイヤーを貯める。
@@ -323,9 +335,18 @@ export class LayerAccumulator {
     return this.layers.every(Boolean);
   }
 
+  // いま貯めているレイヤーの配色。まだ何もなければ null。
+  get scheme() {
+    return this.layers.find(Boolean)?.scheme ?? null;
+  }
+
   add(frameLayers, now = Date.now()) {
     if (this.lastSeen && now - this.lastSeen > this.staleMs) this.reset();
-    const conflict = frameLayers.some((r, l) => r && this.layers[l] && !bytesEqual(r.bytes, this.layers[l].bytes));
+    const conflict = frameLayers.some(
+      (r, l) =>
+        r &&
+        ((this.layers[l] && !bytesEqual(r.bytes, this.layers[l].bytes)) || (this.scheme && r.scheme !== this.scheme))
+    );
     if (conflict) this.reset();
     frameLayers.forEach((r, l) => {
       if (r) {
@@ -333,6 +354,6 @@ export class LayerAccumulator {
         this.lastSeen = now;
       }
     });
-    return this.complete ? assemble(this.layers.map((l) => l.bytes)) : null;
+    return this.complete ? { ...assemble(this.layers.map((l) => l.bytes)), scheme: this.scheme } : null;
   }
 }
